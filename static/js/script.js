@@ -34,7 +34,7 @@ async function loadProducts() {
         const response = await fetch('/api/products', { credentials: 'include' });
         const products = await response.json();
         
-        const productsGrid = document.querySelector('.product-container');
+        const productsGrid = document.querySelector('.products-grid');
         productsGrid.innerHTML = products.map(product => `
             <div class="product-card">
                 <img src="${product.image}" alt="${product.name}">
@@ -315,3 +315,86 @@ style.textContent = `
     }
 `;
 document.head.appendChild(style);
+
+// Checkout functionality
+function showCheckout() {
+    document.getElementById('checkout').style.display = 'block';
+    document.getElementById('checkout').scrollIntoView();
+    loadOrderSummary();
+}
+
+function loadOrderSummary() {
+    fetch('/api/cart', { credentials: 'include' })
+        .then(response => response.json())
+        .then(cartItems => {
+            const summaryItems = document.querySelector('.summary-items');
+            let subtotal = 0;
+            summaryItems.innerHTML = cartItems.map(item => {
+                const itemTotal = item.price * item.quantity;
+                subtotal += itemTotal;
+                return `
+                    <div class="summary-item">
+                        <span>${item.name} (${item.quantity}x)</span>
+                        <span>$${itemTotal.toFixed(2)}</span>
+                    </div>
+                `;
+            }).join('');
+            
+            const shipping = 9.99;
+            const tax = subtotal * 0.08;
+            const total = subtotal + shipping + tax;
+            
+            document.getElementById('summary-subtotal').textContent = `$${subtotal.toFixed(2)}`;
+            document.getElementById('summary-tax').textContent = `$${tax.toFixed(2)}`;
+            document.getElementById('summary-total').textContent = `$${total.toFixed(2)}`;
+        });
+}
+
+function closeSuccessModal() {
+    document.getElementById('success-modal').style.display = 'none';
+    document.getElementById('checkout').style.display = 'none';
+    loadCart();
+}
+
+function setupCheckoutForm() {
+    const checkoutForm = document.getElementById('checkoutForm');
+    if (checkoutForm) {
+        checkoutForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const checkoutData = {
+                email: document.getElementById('checkout-email').value,
+                firstName: document.getElementById('checkout-first-name').value,
+                lastName: document.getElementById('checkout-last-name').value,
+                address: document.getElementById('checkout-address').value,
+                city: document.getElementById('checkout-city').value,
+                state: document.getElementById('checkout-state').value,
+                zip: document.getElementById('checkout-zip').value,
+                paymentMethod: document.querySelector('input[name="payment"]:checked').value
+            };
+            
+            try {
+                const response = await fetch('/api/checkout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(checkoutData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    document.getElementById('success-modal').style.display = 'block';
+                    checkoutForm.reset();
+                } else {
+                    showNotification(result.message, 'error');
+                }
+            } catch (error) {
+                console.error('Error during checkout:', error);
+                showNotification('Checkout failed. Please try again.', 'error');
+            }
+        });
+    }
+}

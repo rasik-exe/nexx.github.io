@@ -25,56 +25,56 @@ PRODUCTS = [
         "name": "Nike Air Max Flower Design",
         "description": "Flower Design Nike shoes with premium comfort",
         "price": 45.00,
-        "image": "/static/assest/p3.jpg"
+        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Air+Max"
     },
     {
         "id": 2,
         "name": "Nike Air Max Fancy Design",
         "description": "Fancy Design Nike shoes for everyday wear",
         "price": 45.00,
-        "image": "/static/assest/p2.jpg"
+        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Fancy"
     },
     {
         "id": 3,
         "name": "Nike Air Max Chill Design",
         "description": "Chill Design Nike shoes for relaxed style",
         "price": 45.00,
-        "image": "/static/assest/p4.jpg"
+        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Chill"
     },
     {
         "id": 4,
         "name": "Nike Air Max Sport",
         "description": "Premium Nike shoes for active lifestyle",
         "price": 45.00,
-        "image": "/static/assest/p5.jpg"
+        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Sport"
     },
     {
         "id": 5,
         "name": "Nike Air Max Classic",
         "description": "Classic Nike design with modern comfort",
         "price": 45.00,
-        "image": "/static/assest/p6.jpg"
+        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Classic"
     },
     {
         "id": 6,
         "name": "Nike Air Max Urban",
         "description": "Urban style Nike shoes for city life",
         "price": 45.00,
-        "image": "/static/assest/p7.jpg"
+        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Urban"
     },
     {
         "id": 7,
         "name": "Nike Air Max Elite",
         "description": "Elite Nike shoes for performance",
         "price": 45.00,
-        "image": "/static/assest/p8.jpg"
+        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Elite"
     },
     {
         "id": 8,
         "name": "Nike Air Max Pro",
         "description": "Professional Nike shoes for work and play",
         "price": 45.00,
-        "image": "/static/assest/p9.jpg"
+        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Pro"
     }
 ]
 
@@ -87,6 +87,7 @@ users_db = {
 }
 
 contact_messages = []
+orders_db = []
 
 @app.route('/')
 def home():
@@ -257,6 +258,84 @@ def contact():
     
     except Exception as e:
         return jsonify({'success': False, 'message': 'Failed to send message'})
+
+@app.route('/api/checkout', methods=['POST'])
+def checkout():
+    """Handle checkout process"""
+    try:
+        data = request.get_json()
+        
+        # Validate required fields
+        required_fields = ['email', 'firstName', 'lastName', 'address', 'city', 'state', 'zip']
+        for field in required_fields:
+            if not data.get(field):
+                return jsonify({'success': False, 'message': f'{field} is required'})
+        
+        # Get cart items
+        cart = session.get('cart', [])
+        if not cart:
+            return jsonify({'success': False, 'message': 'Cart is empty'})
+        
+        # Calculate total
+        total = 0
+        order_items = []
+        for item in cart:
+            product = next((p for p in PRODUCTS if p['id'] == item['product_id']), None)
+            if product:
+                item_total = product['price'] * item['quantity']
+                total += item_total
+                order_items.append({
+                    'product_id': item['product_id'],
+                    'name': product['name'],
+                    'price': product['price'],
+                    'quantity': item['quantity'],
+                    'total': item_total
+                })
+        
+        # Add shipping and tax
+        shipping = 9.99
+        tax = total * 0.08
+        final_total = total + shipping + tax
+        
+        # Create order
+        order = {
+            'order_id': len(orders_db) + 1000,
+            'customer': {
+                'email': data['email'],
+                'name': f"{data['firstName']} {data['lastName']}",
+                'address': {
+                    'street': data['address'],
+                    'city': data['city'],
+                    'state': data['state'],
+                    'zip': data['zip']
+                }
+            },
+            'items': order_items,
+            'subtotal': total,
+            'shipping': shipping,
+            'tax': tax,
+            'total': final_total,
+            'payment_method': data.get('paymentMethod', 'card'),
+            'status': 'confirmed',
+            'timestamp': None
+        }
+        
+        # Store order
+        orders_db.append(order)
+        
+        # Clear cart
+        session['cart'] = []
+        session.modified = True
+        
+        return jsonify({
+            'success': True,
+            'message': 'Order placed successfully',
+            'order_id': order['order_id'],
+            'total': final_total
+        })
+    
+    except Exception as e:
+        return jsonify({'success': False, 'message': 'Checkout failed'})
 
 # Add cache control headers
 @app.after_request
