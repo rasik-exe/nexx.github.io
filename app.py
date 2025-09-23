@@ -4,7 +4,7 @@ from flask_session import Session
 import bcrypt
 import json
 import os
-from datetime import timedelta
+from datetime import timedelta, datetime
 
 app = Flask(__name__)
 
@@ -317,7 +317,7 @@ def checkout():
             'total': final_total,
             'payment_method': data.get('paymentMethod', 'card'),
             'status': 'confirmed',
-            'timestamp': None
+            'timestamp': datetime.now().isoformat()
         }
         
         # Store order

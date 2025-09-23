@@ -26,6 +26,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Modal functionality
     setupModal();
+    setupCheckoutForm();
 });
 
 // Load products from backend
