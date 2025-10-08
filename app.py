@@ -1,349 +1,339 @@
-from flask import Flask, render_template, request, jsonify, session
-from flask_cors import CORS
-from flask_session import Session
-import bcrypt
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 import json
 import os
-from datetime import timedelta, datetime
+import random
+from datetime import datetime, timedelta
+from werkzeug.security import generate_password_hash, check_password_hash
+import logging
+
+
+logging.basicConfig(level=logging.INFO)
 
 app = Flask(__name__)
 
-# Configuration
-app.config['SECRET_KEY'] = os.environ.get('SESSION_SECRET', 'dev-secret-key-change-in-production')
-app.config['SESSION_TYPE'] = 'filesystem'
-app.config['SESSION_PERMANENT'] = False
-app.config['SESSION_USE_SIGNER'] = True
-app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=1)
 
-Session(app)
-CORS(app, supports_credentials=True, origins=['http://localhost:5000', 'http://127.0.0.1:5000', f'https://{os.environ.get("REPL_ID", "localhost")}.{os.environ.get("REPL_OWNER", "replit")}.repl.co'])
+app.secret_key = 'c4d0b1a2e7f3a9b8d2e6f4a7c8b9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7'
 
-# Sample product data
-PRODUCTS = [
+
+products = [
+
     {
         "id": 1,
         "name": "Nike Air Max Flower Design",
         "description": "Flower Design Nike shoes with premium comfort",
-        "price": 45.00,
-        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Air+Max"
+        "price": 300,
+        "image": "static/images/shoes1.png"
     },
     {
         "id": 2,
         "name": "Nike Air Max Fancy Design",
         "description": "Fancy Design Nike shoes for everyday wear",
         "price": 45.00,
-        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Fancy"
+        "image": "static/images/shoes3.png"
     },
     {
         "id": 3,
         "name": "Nike Air Max Chill Design",
         "description": "Chill Design Nike shoes for relaxed style",
         "price": 45.00,
-        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Chill"
+        "image": "static/images/shoes4.png"
     },
     {
         "id": 4,
         "name": "Nike Air Max Sport",
         "description": "Premium Nike shoes for active lifestyle",
         "price": 45.00,
-        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Sport"
+        "image": "static/images/shoe5.png"
     },
     {
         "id": 5,
         "name": "Nike Air Max Classic",
         "description": "Classic Nike design with modern comfort",
         "price": 45.00,
-        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Classic"
+        "image": "static/images/shoes7.png"
     },
     {
         "id": 6,
         "name": "Nike Air Max Urban",
         "description": "Urban style Nike shoes for city life",
         "price": 45.00,
-        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Urban"
+        "image": "static/images/shoes8.png"
     },
     {
         "id": 7,
         "name": "Nike Air Max Elite",
         "description": "Elite Nike shoes for performance",
         "price": 45.00,
-        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Elite"
+        "image": "static/images/shoes9.png"
     },
     {
         "id": 8,
         "name": "Nike Air Max Pro",
         "description": "Professional Nike shoes for work and play",
         "price": 45.00,
-        "image": "https://via.placeholder.com/300x200/007185/FFFFFF?text=Nike+Pro"
+        "image":"static/images/shoes10.png"
+    },
+    {
+        "id": 9,
+        "name": " Cherry Bloosom ",
+        "description": "Chasing Sunsets.",
+        "price": 45.00,
+        "image":"static/images/p4.jpg"
+    },
+    {
+        "id": 10,
+        "name": "Mast & Harbour Men's Classic Floral Printed Casual Shirt",
+        "description": "Chasing Sunsets.",
+        "price": 45.00,
+        "image":"static/images/p5.jpg"
+    },
+    {
+        "id": 11,
+        "name": "HERE&NOW Men's Original Floral Printed Oversized Casual Shirt",
+        "description": "Stay Wild, Stay Free.",
+        "price": 45.00,
+        "image":"static/images/p6.jpg"
+    },
+    {
+        "id": 12,
+        "name": "Chemistry Women's Floral Printed Spread Collar Casual Shirt",
+        "description": "Good Vibes Only",
+        "price": 45.00,
+        "image":"static/images/p7.jpg"
+    },
+    {
+        "id": 13,
+        "name": "Chemistry Women's  Casual Shirt",
+        "description": "Good Vibes Only",
+        "price": 45.00,
+        "image":"static/images/p8.jpg"
+    },
+    {
+        "id": 14,
+        "name": "Chemistry Women's  Black Casual Shirt",
+        "description": "Good Vibes Only",
+        "price": 45.00,
+        "image":"static/images/p9.jpg"
+    },
+    {
+        "id": 15,
+        "name": "Mercury Cream and White Ditsy Printed Super Soft Premium Cotton Designer Shirt",
+        "description": "Good Vibes Only",
+        "price": 45.00,
+        "image":"static/images/p9.jpg"
+    },
+    {
+        "id": 16,
+        "name": "TAGAS women's Regular Jacket Fit",
+        "description": "Good Vibes Only",
+        "price": 45.00,
+        "image":"static/images/product_1.png"
+    },
+    {
+        "id": 17,
+        "name": "Mercury Red Ditsy Printed Super Soft Premium Cotton Designer Shir",
+        "description": "Good Vibes Only",
+        "price": 45.00,
+        "image":"static/images/product_10.png"
+    },
+    {
+        "id": 18,
+        "name": "Chemistry Women's Voilate Casual Shirt",
+        "description": "Good Vibes Only",
+        "price": 45.00,
+        "image":"static/images/product_12.png"
+    },
+
+    {
+        "id": 19,
+        "name": "Wireless Headphones",
+        "price": 99.99,
+        "image": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60",
+        "description": "High-quality wireless headphones with noise cancellation"
+    },
+    {
+        "id": 20,
+        "name": "Smart Watch",
+        "price": 199.99,
+        "image": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60",
+        "description": "Feature-rich smartwatch with health monitoring"
+    },
+    {
+        "id": 21,
+        "name": "Laptop Backpack",
+        "price": 49.99,
+        "image": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60",
+        "description": "Durable laptop backpack with USB charging port"
+    },
+    {
+        "id": 22,
+        "name": "Bluetooth Speaker",
+        "price": 79.99,
+        "image": "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60",
+        "description": "Portable Bluetooth speaker with amazing sound quality"
     }
+
+    
 ]
 
-# In-memory storage (in production, use a proper database)
-users_db = {
-    "user@example.com": {
-        "password": bcrypt.hashpw("password".encode('utf-8'), bcrypt.gensalt()),
-        "name": "Test User"
+
+users = {
+    # Example user with hashed password
+    "testuser@example.com": {
+        "name": "Test User",
+        "password_hash": generate_password_hash("password123")
     }
 }
-
-contact_messages = []
-orders_db = []
 
 @app.route('/')
 def home():
     return render_template('index.html')
 
+# @app.route('/api/products')
+# def get_products():
+#     return jsonify(products)
+
+
+def convert_to_inr(usd_amount):
+    inr_rate = 84  # Example conversion rate
+    return round(usd_amount * inr_rate, 2)
+
 @app.route('/api/products')
 def get_products():
-    """Get all products"""
-    return jsonify(PRODUCTS)
+    converted_products = []
+    for product in products:
+        p = product.copy()
+        p["price"] = convert_to_inr(p["price"])  # Overwrite USD with INR
+        converted_products.append(p)
+    return jsonify(converted_products)
 
-@app.route('/api/user')
-def get_user():
-    """Check user authentication status"""
-    if 'user_email' in session:
-        return jsonify({
-            'authenticated': True,
-            'email': session['user_email'],
-            'name': session.get('user_name', 'User')
-        })
-    return jsonify({'authenticated': False})
-
-@app.route('/api/login', methods=['POST'])
-def login():
-    """User login endpoint"""
-    try:
-        data = request.get_json()
-        email = data.get('email')
-        password = data.get('password')
-        
-        if not email or not password:
-            return jsonify({'success': False, 'message': 'Email and password required'})
-        
-        # Check if user exists
-        if email in users_db:
-            stored_password = users_db[email]['password']
-            if bcrypt.checkpw(password.encode('utf-8'), stored_password):
-                session['user_email'] = email
-                session['user_name'] = users_db[email]['name']
-                session.permanent = True
-                return jsonify({'success': True, 'message': 'Login successful'})
-        
-        return jsonify({'success': False, 'message': 'Invalid credentials'})
-    
-    except Exception as e:
-        return jsonify({'success': False, 'message': 'Login failed'})
-
-@app.route('/api/logout')
-def logout():
-    """User logout endpoint"""
-    session.clear()
-    return jsonify({'success': True, 'message': 'Logged out successfully'})
-
-@app.route('/api/cart')
-def get_cart():
-    """Get cart items"""
-    cart = session.get('cart', [])
-    cart_items = []
-    
-    for item in cart:
-        # Find product details
-        product = next((p for p in PRODUCTS if p['id'] == item['product_id']), None)
-        if product:
-            cart_items.append({
-                'id': item['product_id'],
-                'name': product['name'],
-                'price': product['price'],
-                'quantity': item['quantity']
-            })
-    
-    return jsonify(cart_items)
 
 @app.route('/api/add_to_cart', methods=['POST'])
 def add_to_cart():
-    """Add item to cart"""
-    try:
-        data = request.get_json()
-        product_id = data.get('product_id')
-        
-        if not product_id:
-            return jsonify({'success': False, 'message': 'Product ID required'})
-        
-        # Validate product exists
-        product = next((p for p in PRODUCTS if p['id'] == product_id), None)
-        if not product:
-            return jsonify({'success': False, 'message': 'Product not found'})
-        
-        # Initialize cart if it doesn't exist
-        if 'cart' not in session:
-            session['cart'] = []
-        
+    if 'cart' not in session:
+        session['cart'] = []
+    
+    product_id = request.json.get('product_id')
+    product = next((p for p in products if p['id'] == product_id), None)
+    
+    if product:
         cart = session['cart']
-        
-        # Check if item already in cart
-        existing_item = next((item for item in cart if item['product_id'] == product_id), None)
-        
-        if existing_item:
-            existing_item['quantity'] += 1
+        for item in cart:
+            if item['id'] == product_id:
+                item['quantity'] += 1
+                break
         else:
-            cart.append({'product_id': product_id, 'quantity': 1})
+            new_product = product.copy()
+            new_product['quantity'] = 1
+            cart.append(new_product)
         
         session['cart'] = cart
-        session.modified = True
-        
-        total_items = sum(item['quantity'] for item in cart)
-        return jsonify({
-            'success': True,
-            'message': 'Product added to cart',
-            'cart_count': total_items,
-            'unique_items': len(cart)
-        })
+        return jsonify({'success': True, 'cart_count': len(cart)})
     
-    except Exception as e:
-        return jsonify({'success': False, 'message': 'Failed to add to cart'})
+    return jsonify({'success': False})
+
+# @app.route('/api/cart')
+# def get_cart():
+#     cart = session.get('cart', [])
+#     return jsonify(cart)
+
+@app.route('/api/cart')
+def get_cart():
+    cart = session.get('cart', [])
+    converted_cart = []
+    for item in cart:
+        i = item.copy()
+        i["price"] = convert_to_inr(i["price"])
+        converted_cart.append(i)
+    return jsonify(converted_cart)
+
 
 @app.route('/api/update_cart', methods=['POST'])
 def update_cart():
-    """Update cart item quantity"""
-    try:
-        data = request.get_json()
-        product_id = data.get('product_id')
-        quantity = data.get('quantity', 1)
-        
-        if not product_id:
-            return jsonify({'success': False, 'message': 'Product ID required'})
-        
-        cart = session.get('cart', [])
-        
-        if quantity <= 0:
-            # Remove item from cart
-            cart = [item for item in cart if item['product_id'] != product_id]
-        else:
-            # Update quantity
-            item = next((item for item in cart if item['product_id'] == product_id), None)
-            if item:
-                item['quantity'] = quantity
-            else:
-                cart.append({'product_id': product_id, 'quantity': quantity})
-        
-        session['cart'] = cart
-        session.modified = True
-        
-        return jsonify({'success': True, 'message': 'Cart updated'})
+    product_id = request.json.get('product_id')
+    quantity = request.json.get('quantity')
     
-    except Exception as e:
-        return jsonify({'success': False, 'message': 'Failed to update cart'})
+    cart = session.get('cart', [])
+    new_cart = [item for item in cart if item['id'] != product_id or quantity > 0]
+    
+    for item in new_cart:
+        if item['id'] == product_id:
+            item['quantity'] = quantity
+            break
+    
+    session['cart'] = new_cart
+    return jsonify({'success': True})
+
+@app.route('/api/login', methods=['POST'])
+def login():
+    data = request.get_json()
+    email = data.get('email')
+    password = data.get('password')
+    
+    user_data = users.get(email)
+    
+    if user_data and check_password_hash(user_data['password_hash'], password):
+        session['user'] = {'email': email, 'name': user_data.get('name', 'User')}
+        logging.info(f"User logged in: {email}")  
+        return jsonify({'success': True, 'user': session['user'], 'message': 'Login successful!'})
+    else:
+        logging.warning(f"Failed login attempt for email: {email}") 
+        return jsonify({'success': False, 'message': 'Invalid email or password.'})
+
+@app.route('/api/signup', methods=['POST'])
+def signup():
+    data = request.get_json()
+    email = data.get('email')
+    username = data.get('username')
+    password = data.get('password')
+    
+    if not all([email, password]):
+        return jsonify({'success': False, 'message': 'Email and password are required.'}), 400
+    
+    if email in users:
+        logging.warning(f"Signup failed: Email already registered: {email}") 
+        return jsonify({'success': False, 'message': 'This email is already registered.'}), 409
+    
+    hashed_password = generate_password_hash(password)
+    
+    users[email] = {
+        'name': username if username else email,
+        'password_hash': hashed_password
+    }
+    
+    session['user'] = {'email': email, 'name': username if username else email}
+    logging.info(f"New user signed up: {email} with username: {username}") 
+    return jsonify({'success': True, 'user': session['user'], 'message': 'Account created successfully!'})
+
+@app.route('/api/logout')
+def logout():
+    user_email = session.get('user', {}).get('email')
+    if user_email:
+        logging.info(f"User logged out: {user_email}")
+    
+    session.pop('user', None)
+    session.pop('cart', None)
+    return jsonify({'success': True})
 
 @app.route('/api/contact', methods=['POST'])
 def contact():
-    """Handle contact form submission"""
-    try:
-        data = request.get_json()
-        name = data.get('name')
-        email = data.get('email')
-        message = data.get('message')
-        
-        if not all([name, email, message]):
-            return jsonify({'success': False, 'message': 'All fields are required'})
-        
-        # Store contact message
-        contact_messages.append({
-            'name': name,
-            'email': email,
-            'message': message,
-            'timestamp': None
-        })
-        
-        return jsonify({'success': True, 'message': 'Message sent successfully'})
+    name = request.json.get('name')
+    email = request.json.get('email')
+    message = request.json.get('message')
     
-    except Exception as e:
-        return jsonify({'success': False, 'message': 'Failed to send message'})
+    logging.info(f"Contact form submission from {name} ({email})") 
+    
+    return jsonify({'success': True, 'message': 'Thank you for your message!'})
+
+@app.route('/api/user')
+def get_user():
+    user = session.get('user')
+    return jsonify(user if user else {'authenticated': False})
 
 @app.route('/api/checkout', methods=['POST'])
 def checkout():
-    """Handle checkout process"""
-    try:
-        data = request.get_json()
-        
-        # Validate required fields
-        required_fields = ['email', 'firstName', 'lastName', 'address', 'city', 'state', 'zip']
-        for field in required_fields:
-            if not data.get(field):
-                return jsonify({'success': False, 'message': f'{field} is required'})
-        
-        # Get cart items
-        cart = session.get('cart', [])
-        if not cart:
-            return jsonify({'success': False, 'message': 'Cart is empty'})
-        
-        # Calculate total
-        total = 0
-        order_items = []
-        for item in cart:
-            product = next((p for p in PRODUCTS if p['id'] == item['product_id']), None)
-            if product:
-                item_total = product['price'] * item['quantity']
-                total += item_total
-                order_items.append({
-                    'product_id': item['product_id'],
-                    'name': product['name'],
-                    'price': product['price'],
-                    'quantity': item['quantity'],
-                    'total': item_total
-                })
-        
-        # Add shipping and tax
-        shipping = 9.99
-        tax = total * 0.08
-        final_total = total + shipping + tax
-        
-        # Create order
-        order = {
-            'order_id': len(orders_db) + 1000,
-            'customer': {
-                'email': data['email'],
-                'name': f"{data['firstName']} {data['lastName']}",
-                'address': {
-                    'street': data['address'],
-                    'city': data['city'],
-                    'state': data['state'],
-                    'zip': data['zip']
-                }
-            },
-            'items': order_items,
-            'subtotal': total,
-            'shipping': shipping,
-            'tax': tax,
-            'total': final_total,
-            'payment_method': data.get('paymentMethod', 'card'),
-            'status': 'confirmed',
-            'timestamp': datetime.now().isoformat()
-        }
-        
-        # Store order
-        orders_db.append(order)
-        
-        # Clear cart
-        session['cart'] = []
-        session.modified = True
-        
-        return jsonify({
-            'success': True,
-            'message': 'Order placed successfully',
-            'order_id': order['order_id'],
-            'total': final_total
-        })
-    
-    except Exception as e:
-        return jsonify({'success': False, 'message': 'Checkout failed'})
-
-# Add cache control headers
-@app.after_request
-def after_request(response):
-    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
-    response.headers['Pragma'] = 'no-cache'
-    response.headers['Expires'] = '0'
-    return response
+    session.pop('cart', None)
+    return jsonify({'success': True, 'message': 'Order placed successfully!'})
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(debug=True)

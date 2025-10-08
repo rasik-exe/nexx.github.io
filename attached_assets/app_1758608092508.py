@@ -25,7 +25,7 @@ PRODUCTS = [
         "name": "Nike Air Max Flower Design",
         "description": "Flower Design Nike shoes with premium comfort",
         "price": 45.00,
-        "image": "/static/assest/p3.jpg"
+        "image": "static/images/p2.jpg"
     },
     {
         "id": 2,
